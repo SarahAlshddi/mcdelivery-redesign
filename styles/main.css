@@ -1,0 +1,169 @@
+/* ===========================================================
+   Shared design tokens + base components
+   Used by: home.html, cart.html, tracking.html
+   =========================================================== */
+
+:root {
+  --mc-red: #DA291C;
+  --mc-red-dim: #A81F15;
+  --mc-yellow: #FFC72C;
+  --ink: #171512;
+  --ink-soft: #221E19;
+  --cream: #FFF8ED;
+  --cream-dim: #EDE6D6;
+  --success: #3EA35E;
+  --muted: #8A8378;
+  --muted-on-cream: #6B6459;
+  --line: #332E27;
+  --radius: 18px;
+  --radius-sm: 12px;
+
+  /* ---------- Light mode overrides ---------- */
+  body.light-mode {
+    --ink: #FFF8ED;
+    --ink-soft: #F3ECDD;
+    --cream: #17130F;
+    --cream-dim: #2A2418;
+    --muted: #A39A8A;
+    --muted-on-cream: #6B6459;
+    --line: #E4DBC8;
+    background: #F5F0E4;
+  }
+  body.light-mode .phone {
+    border: 1px solid #E4DBC8;
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,0.15);
+  }
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0B0A08;
+  font-family: 'Tajawal', sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 40px 16px;
+  min-height: 100vh;
+}
+
+.phone {
+  width: 100%;
+  max-width: 400px;
+  background: var(--ink);
+  border-radius: 34px;
+  border: 1px solid #2B2620;
+  box-shadow: 0 40px 80px -20px rgba(0,0,0,0.7);
+  overflow: hidden;
+  color: var(--cream);
+}
+
+/* ---------- Header ---------- */
+.header {
+  padding: 20px 20px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.header button.icon-btn {
+  background: none; border: none; color: var(--cream);
+  font-size: 20px; cursor: pointer; opacity: 0.7;
+}
+.header .title { font-size: 15px; font-weight: 700; letter-spacing: 0.5px; }
+.header .order-no {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; color: var(--muted);
+}
+
+/* ---------- Address chip (used on Home + Cart) ---------- */
+.address-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 20px;
+  background: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.address-bar .pin { font-size: 16px; }
+.address-bar .text { flex: 1; }
+.address-bar .label { font-size: 10.5px; color: var(--muted); }
+.address-bar .value { font-size: 13px; font-weight: 700; margin-top: 1px; }
+.address-bar .chevron { color: var(--muted); font-size: 13px; }
+
+/* ---------- Generic card on cream ---------- */
+.card {
+  background: var(--cream); color: var(--ink);
+  border-radius: var(--radius); padding: 16px;
+}
+.card .row { display: flex; justify-content: space-between; align-items: center; }
+.card .item-name { font-size: 14px; font-weight: 700; }
+.card .item-sub { font-size: 12px; color: var(--muted-on-cream); margin-top: 2px; }
+.card .price { font-family: 'Space Mono', monospace; font-weight: 700; font-size: 14px; }
+.divider { height: 1px; background: var(--cream-dim); margin: 12px 0; }
+
+/* ---------- Primary button ---------- */
+.btn-primary {
+  width: 100%;
+  background: var(--mc-red);
+  color: var(--cream);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 15px;
+  font-family: 'Tajawal', sans-serif;
+  font-weight: 800;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: transform 120ms ease, background 200ms ease;
+}
+.btn-primary:hover { background: var(--mc-red-dim); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled {
+  background: var(--line); color: var(--muted); cursor: not-allowed;
+}
+
+.btn-secondary {
+  width: 100%;
+  background: transparent;
+  color: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 13px;
+  font-family: 'Tajawal', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn-secondary:hover { border-color: var(--mc-yellow); }
+
+/* ---------- Bottom tab bar ---------- */
+.tabbar {
+  display: flex;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 14px;
+}
+.tabbar .tab {
+  flex: 1; text-align: center; font-size: 10.5px; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.tabbar .tab .icon { font-size: 18px; }
+.tabbar .tab.active { color: var(--mc-yellow); font-weight: 700; }
+
+/* ---------- Save-state indicator (fixes "lose progress on error") ---------- */
+.save-indicator {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--success); font-weight: 700;
+  padding: 8px 20px 0;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.save-indicator.show { opacity: 1; }
+.save-indicator .check {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--success); color: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px;
+}
+/* ---------- Theme toggle button ---------- */
+.theme-toggle {
+  background: none; border: none; cursor: pointer;
+  font-size: 18px; color: var(--cream); opacity: 0.8;
+}

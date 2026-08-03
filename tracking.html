@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تتبع الطلب — ماك توصيل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/main.css">
+<style>
+  .header button { background: none; border: none; color: var(--cream); font-size: 20px; cursor: pointer; opacity: 0.7; }
+
+  /* ---------- ETA banner ---------- */
+  .eta {
+    padding: 26px 20px 10px;
+    text-align: center;
+  }
+  .eta .label {
+    font-size: 12px; color: var(--muted); font-weight: 500;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+    box-shadow: 0 0 0 rgba(62,163,94, 0.6);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(62,163,94, 0.55); }
+    70% { box-shadow: 0 0 0 8px rgba(62,163,94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(62,163,94, 0); }
+  }
+  .eta .minutes {
+    font-size: 46px; font-weight: 800; line-height: 1.1; margin-top: 4px;
+  }
+  .eta .minutes span { font-size: 18px; font-weight: 500; color: var(--muted); }
+
+  /* ---------- Golden Arches Progress ---------- */
+  .arch-wrap {
+    padding: 22px 26px 6px;
+    position: relative;
+  }
+  .arch-wrap svg { width: 100%; height: auto; display: block; }
+  .arch-track { fill: none; stroke: #2B2620; stroke-width: 9; stroke-linecap: round; }
+  .arch-fill {
+    fill: none; stroke: url(#archGradient); stroke-width: 9; stroke-linecap: round;
+    opacity: 0;
+    transition: opacity 500ms ease;
+}
+.arch-fill.lit { opacity: 1; }
+  .arch-marker {
+    fill: var(--ink); stroke: #2B2620; stroke-width: 2;
+    transition: fill 300ms, stroke 300ms;
+  }
+  .arch-marker.done { fill: var(--mc-yellow); stroke: var(--mc-yellow); }
+  .arch-marker.active { fill: var(--mc-red); stroke: var(--mc-yellow); }
+
+  /* ---------- Stage list ---------- */
+  .stages { padding: 4px 20px 8px; }
+  .stage {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0;
+  }
+  .stage:not(:last-child) { border-bottom: 1px dashed var(--line); }
+  .stage .dot {
+    width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0;
+    background: var(--line);
+  }
+  .stage.done .dot { background: var(--mc-yellow); }
+  .stage.active .dot { background: var(--mc-red); box-shadow: 0 0 0 4px rgba(218,41,28,0.25); }
+  .stage .text { flex: 1; }
+  .stage .name {
+    font-size: 14px; font-weight: 700; color: var(--muted);
+  }
+  .stage.done .name, .stage.active .name { color: var(--cream); }
+  .stage .time {
+    font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 2px;
+  }
+  .stage .badge {
+    font-size: 10px; background: var(--mc-red); color: var(--cream);
+    padding: 2px 8px; border-radius: 20px; font-weight: 700;
+    align-self: center;
+  }
+
+  /* ---------- Order card ---------- */
+  .card {
+    margin: 14px 20px; background: var(--cream); color: var(--ink);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .card .row { display: flex; justify-content: space-between; align-items: center; }
+  .card .item-name { font-size: 14px; font-weight: 700; }
+  .card .item-sub { font-size: 12px; color: #6B6459; margin-top: 2px; }
+  .card .price { font-family: 'Space Mono', monospace; font-weight: 700; font-size: 14px; }
+  .divider { height: 1px; background: var(--cream-dim); margin: 12px 0; }
+
+  /* ---------- map ---------- */
+
+  .map-card {
+    margin: 8px 20px 14px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--ink-soft);
+  }
+  .map-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 16px; cursor: pointer;
+  }
+  .map-title { font-size: 13px; font-weight: 700; }
+  .map-toggle { color: var(--muted); transition: transform 300ms ease; }
+  .map-toggle.open { transform: rotate(180deg); }
+  .map-content {
+    max-height: 0; overflow: hidden;
+    transition: max-height 400ms ease;
+  }
+  .map-content.open { max-height: 170px; }
+  .map-bg { position: relative; height: 160px; }
+  .map-bg svg { position: absolute; top: 0; left: 0; }
+  .pin {
+    position: absolute; font-size: 18px;
+    transform: translate(-50%, -50%);
+  }
+  .driver-marker {
+    position: absolute; font-size: 20px;
+    top: 30px; left: 12%;
+    transform: translate(-50%, -50%);
+    transition: top 900ms ease, left 900ms ease;
+  }
+
+  /* ---------- Driver card ---------- */
+  .driver {
+    margin: 8px 20px 24px;
+    background: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .driver .avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--mc-red), var(--mc-red-dim));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; color: var(--cream); flex-shrink: 0;
+  }
+  .driver .info { flex: 1; }
+  .driver .name { font-size: 13.5px; font-weight: 700; }
+  .driver .role { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .driver .call {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--mc-yellow); border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 15px;
+  }
+
+  /* demo controls — not part of the real product, just to preview stage transitions */
+  .demo-controls {
+    padding: 0 20px 24px; display: flex; gap: 8px;
+  }
+  .demo-controls button {
+    flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: transparent; color: var(--muted); font-family: 'Tajawal';
+    font-size: 12px; cursor: pointer;
+  }
+  .demo-controls button:hover { border-color: var(--mc-yellow); color: var(--cream); }
+</style>
+</head>
+<body>
+
+<div class="phone">
+
+  <div class="header">
+    <button aria-label="رجوع">›</button>
+    <div style="text-align:center">
+      <div class="title">تتبع الطلب</div>
+      <div class="order-no">#MCD-88421</div>
+      <button class="theme-toggle" onclick="toggleTheme()" id="themeToggleBtn">🌙</button>
+    </div>
+    <button aria-label="مساعدة">⋯</button>
+  </div>
+
+  <div class="eta">
+    <div class="label"><span class="live-dot"></span> يصلك الطلب خلال</div>
+    <div class="minutes" id="etaMinutes">18 <span>دقيقة</span></div>
+  </div>
+
+  <div class="arch-wrap">
+    <svg viewBox="0 0 320 90" id="archSvg">
+      <defs>
+        <linearGradient id="archGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="var(--mc-red)"/>
+          <stop offset="100%" stop-color="var(--mc-yellow)"/>
+        </linearGradient>
+      </defs>
+      <!-- track shaped like two golden arches -->
+      <path class="arch-track" d="M10,80 C10,30 45,30 45,80 C45,30 80,30 80,80
+                                   M100,80 C100,20 145,20 145,80 C145,20 190,20 190,80
+                                   M210,80 C210,20 255,20 255,80 C255,20 300,20 300,80"/>
+
+      <path class="arch-fill" id="archFill0" d="M10,80 C10,30 45,30 45,80 C45,30 80,30 80,80"/>
+      <path class="arch-fill" id="archFill1" d="M100,80 C100,20 145,20 145,80 C145,20 190,20 190,80"/>
+      <path class="arch-fill" id="archFill2" d="M210,80 C210,20 255,20 255,80 C255,20 300,20 300,80"/>
+      <circle class="arch-marker" id="m0" cx="10" cy="80" r="7"/>
+      <circle class="arch-marker" id="m1" cx="100" cy="80" r="7"/>
+      <circle class="arch-marker" id="m2" cx="210" cy="80" r="7"/>
+      <circle class="arch-marker" id="m3" cx="300" cy="80" r="7"/>
+    </svg>
+  </div>
+
+  <div class="stages" id="stageList">
+    <div class="stage" data-stage="0">
+      <div class="dot"></div>
+      <div class="text">
+        <div class="name">تم استلام الطلب</div>
+        <div class="time">2:41 م</div>
+      </div>
+    </div>
+    <div class="stage" data-stage="1">
+      <div class="dot"></div>
+      <div class="text">
+        <div class="name">جاري التحضير في المطعم</div>
+        <div class="time" data-time>—</div>
+      </div>
+    </div>
+    <div class="stage" data-stage="2">
+      <div class="dot"></div>
+      <div class="text">
+        <div class="name">السائق في الطريق إليك</div>
+        <div class="time" data-time>—</div>
+      </div>
+    </div>
+    <div class="stage" data-stage="3">
+      <div class="dot"></div>
+      <div class="text">
+        <div class="name">تم التوصيل</div>
+        <div class="time" data-time>—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="item-name">وجبة تايستي تشيكن برجر وسط</div>
+        <div class="item-sub">كولا زيرو · بطاطس وسط</div>
+      </div>
+      <div class="price">18.00 ر.س</div>
+    </div>
+    <div class="divider"></div>
+    <div class="row">
+      <div class="item-sub">الإجمالي (شامل التوصيل)</div>
+      <div class="price">23.00 ر.س</div>
+    </div>
+  </div>
+
+  <div class="map-card">
+  <div class="map-header" onclick="toggleMap()">
+    <span class="map-title">📍 موقع المندوب</span>
+    <span class="map-toggle" id="mapToggleIcon">▾</span>
+  </div>
+  <div class="map-content" id="mapContent">
+    <div class="map-bg">
+      <svg viewBox="0 0 320 160" width="100%" height="160">
+        <rect width="320" height="160" fill="#EDE6D6"/>
+        <ellipse cx="55" cy="35" rx="50" ry="32" fill="#D6DCC6"/>
+        <ellipse cx="265" cy="125" rx="60" ry="38" fill="#D6DCC6"/>
+        <path d="M-10,130 C60,110 100,150 160,100 C220,50 260,90 330,60" stroke="#C9C0AC" stroke-width="10" fill="none"/>
+        <path d="M40,-10 C60,50 30,90 70,170" stroke="#C9C0AC" stroke-width="8" fill="none"/>
+        <path d="M40,30 Q120,20 160,80 T280,140" stroke="#DA291C" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+      </svg>
+      <div class="pin" style="top:30px; left:12%">🍔</div>
+      <div class="pin" style="top:140px; left:87%">🏠</div>
+      <div class="driver-marker" id="driverMarker">🛵</div>
+    </div>
+  </div>
+</div>
+
+  <div class="driver">
+    <div class="avatar">ط</div>
+    <div class="info">
+      <div class="name">طارق — دراجة نارية</div>
+      <div class="role">على بعد 1.2 كم منك</div>
+    </div>
+    <button class="call" aria-label="اتصال">📞</button>
+  </div>
+
+  <div class="demo-controls">
+    <button onclick="setStage(Math.max(0,current-1))">◂ خطوة للخلف</button>
+    <button onclick="setStage(Math.min(3,current+1))">خطوة للأمام ▸</button>
+  </div>
+
+</div>
+
+<script>
+  let current = 0;
+  const etaByStage = [18, 14, 6, 0];
+  const timeStamps = ["2:41 م", "2:44 م", "2:52 م", "3:02 م"];
+
+  function setStage(idx) {
+    current = idx;
+    document.getElementById('etaMinutes').innerHTML =
+      etaByStage[idx] === 0 ? "وصل الطلب 🎉" : etaByStage[idx] + ' <span>دقيقة</span>';
+
+// كل قوس يضيء لحاله لما توصل مرحلته
+    for (let i = 0; i < 3; i++) {
+      document.getElementById('archFill' + i).classList.toggle('lit', idx > i);
+    }
+
+    // markers
+    for (let i = 0; i <= 3; i++) {
+      const m = document.getElementById('m' + i);
+      m.classList.remove('done', 'active');
+      if (i < idx) m.classList.add('done');
+      if (i === idx) m.classList.add('active');
+    }
+
+    // stage list
+    document.querySelectorAll('.stage').forEach((el, i) => {
+      el.classList.remove('done', 'active');
+      const timeEl = el.querySelector('[data-time]');
+      if (i < idx) { el.classList.add('done'); if (timeEl) timeEl.textContent = timeStamps[i]; }
+      if (i === idx) { el.classList.add('active'); if (timeEl) timeEl.textContent = timeStamps[i]; }
+    });
+
+// تحريك المندوب على مسار الخريطة
+    const routePos = [
+  { top: '30px',  left: '12%' },  // تم استلام الطلب — عند المطعم
+  { top: '30px',  left: '12%' },  // جاري التحضير — لسه عند المطعم
+  { top: '95px',  left: '65%' },  // السائق بالطريق — بدأ يتحرك
+  { top: '140px', left: '87%' }   // تم التوصيل — وصل البيت
+];
+    document.getElementById('driverMarker').style.top = routePos[idx].top;
+    document.getElementById('driverMarker').style.left = routePos[idx].left;
+  }
+
+  function toggleMap() {
+  document.getElementById('mapContent').classList.toggle('open');
+  document.getElementById('mapToggleIcon').classList.toggle('open');
+}
+
+  function toggleTheme() {
+  const isLight = document.body.classList.toggle('light-mode');
+  document.getElementById('themeToggleBtn').textContent = isLight ? '☀️' : '🌙';
+  localStorage.setItem('mcdelivery-theme', isLight ? 'light' : 'dark');
+}
+(function initTheme() {
+  const saved = localStorage.getItem('mcdelivery-theme');
+  if (saved === 'light') {
+    document.body.classList.add('light-mode');
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = '☀️';
+    });
+  }
+})();
+
+  setStage(0);
+</script>
+
+</body>
+</html>
